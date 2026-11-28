@@ -14,7 +14,6 @@ import type {
 import {
   DEFAULT_QUERY,
   getCacheKey,
-  getFavouriteBooks,
   isBook,
   readCachedBooks,
 } from "../book-list.utils";
@@ -26,6 +25,7 @@ type UseBookFeedOptions = {
   listTab: ListTab;
   scrollElement: HTMLElement | null;
   collectionBooks: Book[];
+  favouriteBooks: Book[];
 };
 
 export function useBookFeed({
@@ -33,6 +33,7 @@ export function useBookFeed({
   listTab,
   scrollElement,
   collectionBooks,
+  favouriteBooks,
 }: UseBookFeedOptions) {
   const [columns, setColumns] = useState(5);
   const [gridHeight, setGridHeight] = useState(600);
@@ -72,7 +73,6 @@ export function useBookFeed({
   const [initialBooks] = useState(() => readCachedBooks(DEFAULT_QUERY));
   const initialHasMore =
     initialBooks === null || initialBooks.length % PAGE_SIZE === 0;
-  const [favouriteBooks] = useState<Book[]>(getFavouriteBooks);
   const [bookView, setBookView] = useState<BookView>("all");
   const [books, setBooks] = useState<Book[]>(initialBooks ?? []);
   const [hasMore, setHasMore] = useState(initialHasMore);
@@ -81,7 +81,6 @@ export function useBookFeed({
   const navigate = useNavigate();
 
   const booksRef = useRef(books);
-  const favouritesRef = useRef(favouriteBooks);
   const requestRef = useRef<RequestCursor>({
     query: DEFAULT_QUERY,
     nextPage: initialBooks
@@ -133,9 +132,7 @@ export function useBookFeed({
         return;
       }
 
-      const favouriteKeys = new Set(
-        favouritesRef.current.map((book) => book.key),
-      );
+      const favouriteKeys = new Set(favouriteBooks.map((book) => book.key));
       const results = (data.docs ?? [])
         .filter(isBook)
         .map((book) => ({ ...book, favourite: favouriteKeys.has(book.key) }));
@@ -179,7 +176,7 @@ export function useBookFeed({
         setIsLoading(false);
       }
     }
-  }, []);
+  }, [favouriteBooks]);
 
   const handleSearch = useCallback(
     (searchQuery: string) => {
@@ -199,9 +196,7 @@ export function useBookFeed({
         cachedBooks === null || cachedBooks.length % PAGE_SIZE === 0;
       cursor.loading = false;
 
-      const favouriteKeys = new Set(
-        favouritesRef.current.map((book) => book.key),
-      );
+      const favouriteKeys = new Set(favouriteBooks.map((book) => book.key));
       booksRef.current = (cachedBooks ?? []).map((book) => ({
         ...book,
         favourite: favouriteKeys.has(book.key),
@@ -213,7 +208,7 @@ export function useBookFeed({
       scrollElement?.scrollTo({ top: 0 });
       return true;
     },
-    [scrollElement],
+    [favouriteBooks, scrollElement],
   );
 
   const retryLoad = useCallback(() => {
@@ -234,12 +229,13 @@ export function useBookFeed({
     1,
     Math.ceil((visibleBooks.length + (canLoadMore ? 1 : 0)) / columns),
   );
+  const rowHeight = Math.floor(gridHeight / 2);
   const cellProps: BookGridCellProps = {
     books: visibleBooks,
     columns,
     canLoadMore,
     scrollRoot: gridElement,
-    coverHeight: Math.max(90, Math.min(270, Math.floor(gridHeight / 2) - 100)),
+    coverHeight: Math.max(90, Math.min(270, rowHeight - 128)),
     onLoadMore: loadNextPage,
     onBookDetails: getBookDetails,
   };
@@ -256,6 +252,7 @@ export function useBookFeed({
     isLoading,
     listElement,
     retryLoad,
+    rowHeight,
     rowCount,
     setGridRef,
     setHeaderElement,

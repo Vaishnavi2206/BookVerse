@@ -3,7 +3,6 @@ import { type LibraryListBook } from "../../shared/library-state";
 import type { Book, CollectionBook } from "./book-types";
 
 const CACHE_PREFIX = "bookList:";
-const FAVOURITES_KEY = "bookFavourites";
 export const DEFAULT_QUERY = "thriller";
 
 function isBook(value: unknown): value is Book {
@@ -24,6 +23,7 @@ function toBook(libraryBook: LibraryListBook): Book {
     author_name: libraryBook.bookFields.author
       ? [libraryBook.bookFields.author]
       : ["Unknown author"],
+    favourite: libraryBook.favourite,
   };
 }
 
@@ -81,23 +81,4 @@ function readCachedBooks(query: string): Book[] | null {
   }
 }
 
-function getFavouriteBooks(): Book[] {
-    const stored = localStorage.getItem(FAVOURITES_KEY) ?? localStorage.getItem("bookList");
-    if (stored === null) {
-      return [];
-    }
-
-    try {
-      const parsed: unknown = JSON.parse(stored);
-      return Array.isArray(parsed)
-        ? parsed.filter(
-            (value): value is Book =>
-              isBook(value) && value.favourite === true,
-          )
-        : [];
-    } catch {
-      return [];
-    }
-}
-
-export {isBook, toBook, CollectionBookCover, getCacheKey, readCachedBooks, getFavouriteBooks};
+export {isBook, toBook, CollectionBookCover, getCacheKey, readCachedBooks};

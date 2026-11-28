@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Grid } from "react-window";
 import "./BookList.css";
 import Search from "../search/Search";
@@ -10,6 +10,7 @@ import CollectionCard from "./components/CollectionCard";
 import { useCollection } from "./hooks/useCollection";
 import CollectionList from "./components/CollectionList";
 import { useBookFeed } from "./hooks/useBookFeed";
+import { toBook } from "./book-list.utils";
 
 const BookList = ({
   category,
@@ -38,6 +39,13 @@ const BookList = ({
     likingCollectionId,
   } = useCollection();
 
+  const favouriteBooks = useMemo(
+    () =>
+      libraryState.books
+        .filter((book) => book.favourite === true)
+        .map(toBook),
+    [libraryState.books],
+  );
   const [listTab, setListTab] = useState<ListTab>("books");
   const [collectionTab, setCollectionTab] = useState<CollectionTab>("mine");
   const {
@@ -50,13 +58,20 @@ const BookList = ({
     gridHeight,
     listElement,
     retryLoad,
+    rowHeight,
     setGridRef,
     setHeaderElement,
     setListElement,
     cellProps,
     visibleBooks,
     columns,
-  } = useBookFeed({ category, listTab, scrollElement, collectionBooks });
+  } = useBookFeed({
+    category,
+    listTab,
+    scrollElement,
+    collectionBooks,
+    favouriteBooks,
+  });
 
   const showingCollections = listTab === "collections";
   const isFavourites = category === "Favourites";
@@ -72,7 +87,6 @@ const BookList = ({
         ? savedCollectionCards
         : browseCollections;
   const displayedCollectionCount = displayedCollections.length;
-
 
   return (
     <section className="book-list-page" aria-labelledby="book-list-title">
@@ -316,7 +330,7 @@ const BookList = ({
               columnCount={columns}
               columnWidth={`${100 / columns}%`}
               rowCount={rowCount}
-              rowHeight={Math.floor(gridHeight / 2)}
+              rowHeight={rowHeight}
               overscanCount={1}
               style={{
                 width: "100%",

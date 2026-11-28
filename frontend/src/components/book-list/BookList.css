@@ -637,7 +637,7 @@
   font-size: 0.79rem;
   line-height: 1.45;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
 }
 
 .book-favourite-button {
